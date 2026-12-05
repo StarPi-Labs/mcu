@@ -1,0 +1,73 @@
+<polyspace-bug-finder R2026b Update 1 PID465705 PGID465705>
+
+Polyspace verification of polyspace project.
+Starting at 12/03/2026, 19h17.
+
+
+
+Verifying sources compliance ...
+
+Options used with Verifier:
+-prog=polyspace
+-lang=C-CPP
+-polyspace-version=26.2 (R2026b Update 1)
+-author=patuto
+-verif-version=1.0
+-results-dir=/home/patuto/Documenti/StarPi/mcu/app/ps_results
+-date=03/12/2026
+
+User:
+-generated-by-configure=true (non-official option)
+-no-default-system-includes=true (non-official option)
+-enum-type-definition=defined-by-compiler
+-target=arm
+-compiler=gnu8.x
+-cpp-version=cpp17
+-c-version=c99
+-wchar-t-type-is=unsigned-short
+-size-t-type-is=unsigned-int
+-wchar-t-is=keyword
+-align=64
+-default-sign-of-char=unsigned
+-misra-cpp-2023=all
+
+
+Checkers enabled:
+    Bug Finder Findings 117/370
+    MISRA C++:2023 179/179
+
+Verifying host configuration:
+Number of physical cores:                2
+Number of logical cores:                 4
+Processor type:                          x86_64
+Processor model:                Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz
+Processor frequency:            2.700 GHz
+Memory > 4 GB:                  15.49 GB
+Tmp space available in /tmp:    7.27 GB
+
+Remark: 2 physical core(s) detected. The verification creates 2 process(es).
+*** Configuration of the host :	OK
+
+Computer memory:
+               total        used        free      shared  buff/cache   available
+Mem:        16248796    10584156      687172     1063864     5746448     5664640
+Swap:        8388604     5876408     2512196
+
+Fedora release 45 (Forty Five)
+Type /home/patuto/Documenti/StarPi/mcu/app/ps_results/kill-rte-kernel on host fedora to halt Verifier process
+
+Checking license ...
+Error: MathWorks Licensing Error 1
+|      
+|      Unable to find a license for Polyspace Bug Finder.
+|      Check the path to your license file.
+|      
+|      For help with this issue, see this support article:
+|      https://www.mathworks.com/support/lme/1
+|      
+|      Details for Support
+|      Feature: Polyspace_BF
+|      License: /home/patuto/.matlab/R2026b_licenses:/usr/local/Polyspace/R2026b/licenses/license.dat:/usr/local/Polyspace/R2026b/licenses
+|      Error Code: -1.2
+*** License error
+*** Terminating.

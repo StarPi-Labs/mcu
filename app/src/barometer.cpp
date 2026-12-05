@@ -1,10 +1,13 @@
+#ifdef BAROMETER_TEST
+#include "barometer_test.h"
+#else
 #include <Arduino.h>
 #include "MS5611.h"
-
-#include "barometer.h"
-#include "flight_math.h"
 #include "logger.h"
 #include "board.h"
+#endif
+
+#include "barometer.h"
 
 
 #define BARO1_ADDRESS 0x77
@@ -40,7 +43,22 @@ float ground_alt_2 = 0.0f;
 // https://www.mide.com/air-pressure-at-altitude-calculator
 float isa_altitude(float air_pressure)
 {
-	return standard_atmosphere_altitude_m(air_pressure);
+	constexpr float ground_reference_temperature_k = 15.0f + 273.15f; // standard temperature at sea level
+	constexpr float ground_reference_pressure_pa = 101250.0f;
+
+	// FIXME: Lb and M change with weather conditions
+	const float Lb = -0.0065; // standard temperature lapse rate [K/m]
+	const float M = 0.0289644; // Molar mass of air [kg/mol]
+	const float R = 8.31432;  // Universal gas constant [N*m/mol*K]
+	const float g0 = 9.80665; // Gravitational constant [m/s^2]
+
+	const float exponent = -(R*Lb)/(g0*M);
+	float temperature_rise = ground_reference_temperature_k / Lb;
+	float pressure_ratio = air_pressure / ground_reference_pressure_pa;
+
+	float altitude =  temperature_rise * (powf(pressure_ratio, exponent) - 1);
+
+	return altitude;
 }
 
 
@@ -52,7 +70,20 @@ float agl_altitude(float air_pressure, float ground_alt)
 
 float compute_pressure_vega(float delta_altitude_vega, float ground_pressure)
 {
-	return pressure_for_altitude_above_ground_m(delta_altitude_vega, ground_pressure);
+	constexpr float ground_reference_temperature_k = 15.0f + 273.15f; // standard temperature at sea level
+	constexpr float ground_reference_pressure_pa = 101250.0f;
+
+	constexpr float Lb = -0.0065; // standard temperature lapse rate [K/m]
+	constexpr float M = 0.0289644; // Molar mass of air [kg/mol]
+	constexpr float R = 8.31432;  // Universal gas constant [N*m/mol*K]
+	constexpr float g0 = 9.80665; // Gravitational constant [m/s^2]
+
+
+	float ground_altitude_vega = isa_altitude(ground_pressure);
+
+	float pressure_vega_target = ground_reference_pressure_pa * powf(1/(1+Lb/ground_reference_temperature_k * (delta_altitude_vega + ground_altitude_vega)), (g0*M)/(R*Lb));
+
+	return pressure_vega_target;
 }
 
 

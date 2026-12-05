@@ -1,6 +1,10 @@
 #pragma once
 
+#ifdef BAROMETER_TEST
+#include "arduino_test.h"
+#else
 #include <Arduino.h>
+#endif
 
 
 struct BaroData {

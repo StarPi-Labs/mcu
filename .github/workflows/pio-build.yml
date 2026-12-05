@@ -57,7 +57,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Install native test compiler
+      - name: Install test compiler
         run: |
           sudo apt-get update
           sudo apt-get install --yes build-essential
@@ -72,8 +72,8 @@ jobs:
           python-version: '3.11'
       - name: Install Pioarduino Core
         run: pip install --upgrade pioarduino
-      - name: Run native unit tests
-        run: pio test -d "${{ github.workspace }}/app" -e native
+      - name: Run tests
+        run: pio test -d "${{ github.workspace }}/app" -e tests
 
   build-examples:
     name: PlatformIO Build Examples

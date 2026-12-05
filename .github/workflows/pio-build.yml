@@ -51,6 +51,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  test-app:
+    name: PlatformIO Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install native test compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio-v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install Pioarduino Core
+        run: pip install --upgrade pioarduino
+      - name: Run native unit tests
+        run: pio test -d "${{ github.workspace }}/app" -e native
+
   build-examples:
     name: PlatformIO Build Examples
     runs-on: ubuntu-latest

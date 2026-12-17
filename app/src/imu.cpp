@@ -1,13 +1,47 @@
+#ifdef IMU_TEST
+#include "imu_test.h"
+#else
 #include <Arduino.h>
+#endif
 
 #include "imu.h"
+#ifndef IMU_TEST
 #include "board.h"
 #include "logger.h"
+#endif
 
 
 extern SPIClass SPI2;
 LSM6DSO32Sensor IMU(&SPI2, IMU_CS);
 static volatile bool interrupt_flag = false;
+
+static int imu_health_count = 0;
+static int imu_health_sample_index = 0;
+static bool imu_health_variance_ok = true;
+static constexpr int imu_health_samples = 10;
+static float imu_health_ax_samples[imu_health_samples] = {};
+static float imu_health_ay_samples[imu_health_samples] = {};
+static float imu_health_az_samples[imu_health_samples] = {};
+static float imu_health_gx_samples[imu_health_samples] = {};
+static float imu_health_gy_samples[imu_health_samples] = {};
+static float imu_health_gz_samples[imu_health_samples] = {};
+
+#ifdef IMU_TEST
+void imu_reset_health_state()
+{
+	imu_health_count = 0;
+	imu_health_sample_index = 0;
+	imu_health_variance_ok = true;
+	for (int i = 0; i < imu_health_samples; i++) {
+		imu_health_ax_samples[i] = 0.0f;
+		imu_health_ay_samples[i] = 0.0f;
+		imu_health_az_samples[i] = 0.0f;
+		imu_health_gx_samples[i] = 0.0f;
+		imu_health_gy_samples[i] = 0.0f;
+		imu_health_gz_samples[i] = 0.0f;
+	}
+}
+#endif
 
 
 /*
@@ -212,8 +246,6 @@ int imu_get_sample(FIFO_Sample *sample)
 
 
 bool is_imu_healthy_ground(float ax, float ay, float az, float gx, float gy, float gz) {
-
-    static int count = 0;
     static constexpr int max_count = 10; 
 
     //controllo threshold acc e gyro
@@ -231,67 +263,53 @@ bool is_imu_healthy_ground(float ax, float ay, float az, float gx, float gy, flo
 
 
     //controllo varianza 
-    static constexpr int samples = 10;
     static constexpr float acc_variance_threshold = (10 * 5.4f * 0.001f) * (10 *5.4f * 0.001f);// 5.4 mg rumore minimo
     static constexpr float gyro_variance_threshold = (10 * 75.0f * 0.001f) * (10 * 75.0f * 0.001f); //75 mdps rumore minimo
 
-    static float ax_samples[samples] = {};
-    static float ay_samples[samples] = {};
-    static float az_samples[samples] = {};
-    
-    static float gx_samples[samples] = {};
-    static float gy_samples[samples] = {};
-    static float gz_samples[samples] = {};
+    imu_health_ax_samples[imu_health_sample_index] = ax;
+    imu_health_ay_samples[imu_health_sample_index] = ay;
+    imu_health_az_samples[imu_health_sample_index] = az;
 
-    static int sample_index = 0;
+    imu_health_gx_samples[imu_health_sample_index] = gx;
+    imu_health_gy_samples[imu_health_sample_index] = gy;
+    imu_health_gz_samples[imu_health_sample_index] = gz;
 
+    imu_health_sample_index = (imu_health_sample_index + 1) % imu_health_samples;
 
-    ax_samples[sample_index] = ax;
-    ay_samples[sample_index] = ay;
-    az_samples[sample_index] = az;
-
-    gx_samples[sample_index] = gx;
-    gy_samples[sample_index] = gy;
-    gz_samples[sample_index] = gz;
-
-    sample_index = (sample_index + 1) % samples;
-
-    static bool variance_ok = true;
-
-    if (sample_index == 0) {
+    if (imu_health_sample_index == 0) {
         float ax_mean = 0, ay_mean = 0, az_mean = 0;
         float gx_mean = 0, gy_mean = 0, gz_mean = 0;
 
         // Calcolo di tutte le medie in un solo ciclo (ottimizzato!)
-        for (int i = 0; i < samples; i++) {
-            ax_mean += ax_samples[i];
-            ay_mean += ay_samples[i];
-            az_mean += az_samples[i];
-            gx_mean += gx_samples[i];
-            gy_mean += gy_samples[i];
-            gz_mean += gz_samples[i];
+        for (int i = 0; i < imu_health_samples; i++) {
+            ax_mean += imu_health_ax_samples[i];
+            ay_mean += imu_health_ay_samples[i];
+            az_mean += imu_health_az_samples[i];
+            gx_mean += imu_health_gx_samples[i];
+            gy_mean += imu_health_gy_samples[i];
+            gz_mean += imu_health_gz_samples[i];
         }
-        ax_mean /= samples; ay_mean /= samples; az_mean /= samples;
-        gx_mean /= samples; gy_mean /= samples; gz_mean /= samples;
+        ax_mean /= imu_health_samples; ay_mean /= imu_health_samples; az_mean /= imu_health_samples;
+        gx_mean /= imu_health_samples; gy_mean /= imu_health_samples; gz_mean /= imu_health_samples;
 
         float ax_variance = 0, ay_variance = 0, az_variance = 0;
         float gx_variance = 0, gy_variance = 0, gz_variance = 0;
 
         // Calcolo di tutte le varianze in un solo ciclo
-        for (int i = 0; i < samples; i++) {
-            ax_variance += (ax_samples[i] - ax_mean) * (ax_samples[i] - ax_mean);
-            ay_variance += (ay_samples[i] - ay_mean) * (ay_samples[i] - ay_mean);
-            az_variance += (az_samples[i] - az_mean) * (az_samples[i] - az_mean);
-            gx_variance += (gx_samples[i] - gx_mean) * (gx_samples[i] - gx_mean);
-            gy_variance += (gy_samples[i] - gy_mean) * (gy_samples[i] - gy_mean);
-            gz_variance += (gz_samples[i] - gz_mean) * (gz_samples[i] - gz_mean);
+        for (int i = 0; i < imu_health_samples; i++) {
+            ax_variance += (imu_health_ax_samples[i] - ax_mean) * (imu_health_ax_samples[i] - ax_mean);
+            ay_variance += (imu_health_ay_samples[i] - ay_mean) * (imu_health_ay_samples[i] - ay_mean);
+            az_variance += (imu_health_az_samples[i] - az_mean) * (imu_health_az_samples[i] - az_mean);
+            gx_variance += (imu_health_gx_samples[i] - gx_mean) * (imu_health_gx_samples[i] - gx_mean);
+            gy_variance += (imu_health_gy_samples[i] - gy_mean) * (imu_health_gy_samples[i] - gy_mean);
+            gz_variance += (imu_health_gz_samples[i] - gz_mean) * (imu_health_gz_samples[i] - gz_mean);
         }
-        ax_variance /= samples; ay_variance /= samples; az_variance /= samples;
-        gx_variance /= samples; gy_variance /= samples; gz_variance /= samples;
+        ax_variance /= imu_health_samples; ay_variance /= imu_health_samples; az_variance /= imu_health_samples;
+        gx_variance /= imu_health_samples; gy_variance /= imu_health_samples; gz_variance /= imu_health_samples;
 
         // Controllo che NESSUN asse sia congelato (varianza troppo piccola) 
         // e che NESSUN asse sia troppo rumoroso (varianza sopra il threshold)
-        variance_ok = 
+        imu_health_variance_ok =
             (ax_variance < acc_variance_threshold && ax_variance > std::numeric_limits<float>::epsilon()) &&
             (ay_variance < acc_variance_threshold && ay_variance > std::numeric_limits<float>::epsilon()) &&
             (az_variance < acc_variance_threshold && az_variance > std::numeric_limits<float>::epsilon()) &&
@@ -301,11 +319,10 @@ bool is_imu_healthy_ground(float ax, float ay, float az, float gx, float gy, flo
     }
 
 
-    if (!gyro_thr_ok || !gravity_ok || !variance_ok) {
-        count++;
+    if (!gyro_thr_ok || !gravity_ok || !imu_health_variance_ok) {
+        imu_health_count++;
     }
-    else count = 0;
+    else imu_health_count = 0;
 
-    return count < max_count;
+    return imu_health_count < max_count;
 }
-

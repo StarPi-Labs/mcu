@@ -1,12 +1,19 @@
 #pragma once
 
+#ifdef IMU_TEST
+#include "imu_test.h"
+#else
 #include <Arduino.h>
 #include <LSM6DSO32Sensor.h>
 #include <SPI.h>
-
-
 #define IMU_ACCEL_FS LSM6DSO32_32g
 #define IMU_GYRO_FS  LSM6DSO32_2000dps
+#endif
+
+#ifndef IMU_ACCEL_FS
+#define IMU_ACCEL_FS LSM6DSO32_32g
+#define IMU_GYRO_FS LSM6DSO32_2000dps
+#endif
 
 // TODO: rename these to indicate that they are imu-specific
 typedef struct {

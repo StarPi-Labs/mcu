@@ -1,11 +1,19 @@
+#ifdef GPS_TEST
+#include "gps_test.h"
+#else
 #include <Arduino.h>
 #include <TinyGPS++.h>
+#endif
+
+#ifndef GPS_TEST
 #include <time.h>
 #include <sys/time.h>
 
 #include "board.h"
-#include "gps.h"
 #include "logger.h"
+#endif
+
+#include "gps.h"
 
 
 TinyGPSPlus parser;

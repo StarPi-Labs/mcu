@@ -1,6 +1,10 @@
 #pragma once
 
+#ifdef GPS_TEST
+#include "arduino_test.h"
+#else
 #include <Arduino.h>
+#endif
 
 
 typedef struct {

@@ -1,7 +1,11 @@
 #pragma once
 
+#ifdef KALMAN_FILTER_TEST
+#include "kalman_filter_test.h"
+#else
 #include <Arduino.h>
 #include <ArduinoEigenDense.h>
+#endif
 
 using namespace Eigen;
 

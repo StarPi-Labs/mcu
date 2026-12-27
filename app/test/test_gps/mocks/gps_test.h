@@ -204,13 +204,17 @@ inline int gettimeofday(struct timeval* tv, void*)
 	return 0;
 }
 
-inline int settimeofday(const struct timeval* tv, void*)
+inline int gps_test_settimeofday(const struct timeval* tv, const void*)
 {
 	GpsTestFakes::now_us =
 	    static_cast<int64_t>(tv->tv_sec) * 1000000LL + tv->tv_usec;
 	GpsTestFakes::set_time_calls++;
 	return 0;
 }
+
+// Redirect calls made by gps.cpp in native tests without redeclaring the
+// platform-provided settimeofday function, whose signature varies by host.
+#define settimeofday gps_test_settimeofday
 
 enum SourceSubsystem { S_GPS };
 enum MessageType { T_SYSLOG };
